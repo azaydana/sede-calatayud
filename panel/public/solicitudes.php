@@ -51,11 +51,11 @@ cabecera('Solicitudes de contraseña', $u,
     <tr><th scope="col">Persona</th><th scope="col">Usuario</th><th scope="col">Perfil</th><th scope="col">Pedida</th><th scope="col">Acciones</th></tr>
   </thead>
   <tbody>
-  <?php foreach ($solicitudes as $s): $persona = buscar_usuario($s['usuario']); ?>
+  <?php foreach ($solicitudes as $s): ?>
     <tr>
-      <th scope="row"><?= e($persona['nombre'] ?? $s['usuario']) ?></th>
+      <th scope="row"><?= e($s['nombre']) ?></th>
       <td><?= e($s['usuario']) ?></td>
-      <td><?= e(PERFILES[$persona['perfil'] ?? ''] ?? '—') ?></td>
+      <td><?= e(PERFILES[$s['perfil']] ?? '—') ?></td>
       <td><?= e($s['fecha']) ?></td>
       <td>
         <form method="post" class="en-linea">

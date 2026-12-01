@@ -20,7 +20,8 @@ public/             lo que pide el navegador: una página por pantalla
   estilo.css
 comun/              funciones; el navegador no llega aquí
   arranque.php      lo primero de cada página: carga lo demás y abre la sesión
-  funciones.php     e() para escapar, bd(), consulta() y ejecutar() para la base
+  bd.php            conexion(): la conexión PDO con la base bifi
+  funciones.php     e() para escapar, consulta() y ejecutar() para la base
   sesion.php        login, salir y control por perfil          ← TODO
   proyectos.php     quién ve qué, validación del alta y miembros ← TODO
   recuperacion.php  solicitudes y enlaces de un solo uso

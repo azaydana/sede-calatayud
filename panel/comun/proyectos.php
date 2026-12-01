@@ -28,19 +28,20 @@ function puede_gestionar(array $u, array $proyecto): bool
 
 /**
  * Proyectos con la lista de sus miembros, como los usan las páginas:
- * ['codigo', 'titulo', 'responsable', 'tarifa', 'miembros' => ['ana', …]].
+ * ['codigo', 'titulo', 'responsable', 'responsable_nombre', 'tarifa', 'miembros' => ['ana', …]].
  * $donde es un filtro SQL con parámetros con nombre.
  */
 function proyectos_donde(string $donde, array $parametros = []): array
 {
     $filas = consulta(
-        "SELECT p.codigo, p.titulo, p.responsable, p.tarifa,
+        "SELECT p.codigo, p.titulo, p.responsable, r.nombre AS responsable_nombre, p.tarifa,
                 coalesce(json_agg(pa.usuario ORDER BY pa.usuario)
                          FILTER (WHERE pa.usuario IS NOT NULL), '[]') AS miembros
          FROM proyecto p
+         JOIN usuario r ON r.usuario = p.responsable
          LEFT JOIN participa pa ON pa.proyecto = p.codigo
          WHERE $donde
-         GROUP BY p.codigo
+         GROUP BY p.codigo, r.nombre
          ORDER BY p.codigo",
         $parametros
     );
@@ -77,19 +78,39 @@ function usuarios_con_perfil(string $perfil): array
     return consulta('SELECT usuario, nombre, perfil FROM usuario WHERE perfil = ? ORDER BY nombre', [$perfil]);
 }
 
+/**
+ * Los trabajos de varios proyectos en una sola consulta (RA6, apartado 7: nada de consultas dentro
+ * de un bucle), con el nombre de quien lo lanzó, del más antiguo al más reciente.
+ * Devuelve ['BIO-0001' => [trabajo, …], …]; un proyecto sin trabajos no sale.
+ */
+function usos_por_proyecto(array $codigos): array
+{
+    if ($codigos === []) {
+        return [];
+    }
+    $huecos = implode(', ', array_fill(0, count($codigos), '?'));   // un hueco por proyecto: ?, ?, ?
+    $usos = consulta(
+        "SELECT us.proyecto, us.usuario, u.nombre, us.maquina,
+                to_char(us.fecha, 'YYYY-MM-DD') AS fecha, us.nucleos, us.horas
+         FROM uso us
+         JOIN usuario u ON u.usuario = us.usuario
+         WHERE us.proyecto IN ($huecos)
+         ORDER BY us.fecha, us.id",
+        $codigos
+    );
+    $por_proyecto = [];
+    foreach ($usos as $uso) {
+        $uso['nucleos'] = (int) $uso['nucleos'];
+        $uso['horas'] = (float) $uso['horas'];   // numeric llega como texto: '6.50'
+        $por_proyecto[$uso['proyecto']][] = $uso;
+    }
+    return $por_proyecto;
+}
+
 /** Los trabajos de un proyecto, del más antiguo al más reciente. */
 function usos_de(string $codigo): array
 {
-    $usos = consulta(
-        "SELECT proyecto, usuario, maquina, to_char(fecha, 'YYYY-MM-DD') AS fecha, nucleos, horas
-         FROM uso WHERE proyecto = ? ORDER BY fecha, id",
-        [$codigo]
-    );
-    foreach ($usos as &$uso) {
-        $uso['nucleos'] = (int) $uso['nucleos'];
-        $uso['horas'] = (float) $uso['horas'];   // numeric llega como texto: '6.50'
-    }
-    return $usos;
+    return usos_por_proyecto([$codigo])[$codigo] ?? [];
 }
 
 function nucleo_horas(array $usos): float

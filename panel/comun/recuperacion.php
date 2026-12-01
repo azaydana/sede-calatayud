@@ -34,8 +34,10 @@ function solicitar_recuperacion(string $usuario): void
 
 function solicitudes_pendientes(): array
 {
-    return consulta("SELECT usuario, to_char(fecha, 'YYYY-MM-DD HH24:MI') AS fecha
-                     FROM solicitud ORDER BY solicitud.fecha");
+    return consulta("SELECT s.usuario, u.nombre, u.perfil, to_char(s.fecha, 'YYYY-MM-DD HH24:MI') AS fecha
+                     FROM solicitud s
+                     JOIN usuario u ON u.usuario = s.usuario
+                     ORDER BY s.fecha");
 }
 
 function descartar_solicitud(string $usuario): void
@@ -50,7 +52,7 @@ function descartar_solicitud(string $usuario): void
 function crear_enlace(string $usuario): string
 {
     $token = bin2hex(random_bytes(32));
-    bd()->beginTransaction();
+    conexion()->beginTransaction();
     try {
         ejecutar('DELETE FROM recuperacion WHERE usuario = ? OR caduca <= now()', [$usuario]);
         ejecutar(
@@ -58,9 +60,9 @@ function crear_enlace(string $usuario): string
             [hash('sha256', $token), $usuario, VALIDEZ_ENLACE]
         );
         descartar_solicitud($usuario);
-        bd()->commit();
+        conexion()->commit();
     } catch (Throwable $ex) {
-        bd()->rollBack();
+        conexion()->rollBack();
         throw $ex;
     }
     return $token;
@@ -94,19 +96,19 @@ function cambiar_clave(string $token, string $clave): string
         return 'La contraseña debe tener al menos ' . CLAVE_MINIMA . ' caracteres.';
     }
 
-    bd()->beginTransaction();
+    conexion()->beginTransaction();
     try {
         $gastado = consulta('DELETE FROM recuperacion WHERE hash = ? AND caduca > now() RETURNING usuario',
             [hash('sha256', $token)]);
         if ($gastado === []) {
-            bd()->rollBack();
+            conexion()->rollBack();
             return 'El enlace no es válido o ha caducado. Pide uno nuevo.';
         }
         ejecutar('UPDATE usuario SET hash = ? WHERE usuario = ?',
             [password_hash($clave, PASSWORD_DEFAULT), $gastado[0]['usuario']]);
-        bd()->commit();
+        conexion()->commit();
     } catch (Throwable $ex) {
-        bd()->rollBack();
+        conexion()->rollBack();
         throw $ex;
     }
     return '';

@@ -10,8 +10,9 @@ $propio = $u['perfil'] === 'investigador';
 // Por proyecto: núcleo-horas y coste. Un investigador solo cuenta lo suyo (RA5 i).
 $filas = [];
 $todos_usos = [];
+$usos_de_todos = usos_por_proyecto(array_column($proyectos, 'codigo'));
 foreach ($proyectos as $p) {
-    $usos = usos_de($p['codigo']);
+    $usos = $usos_de_todos[$p['codigo']] ?? [];
     if ($propio) {
         $usos = array_values(array_filter($usos, fn ($uso) => $uso['usuario'] === $u['usuario']));
     }
@@ -72,7 +73,7 @@ cabecera($titulo, $u, $intro);
     <tr>
       <th scope="row"><?php if ($p['codigo'] !== ''): ?><a class="codigo" href="proyecto.php?codigo=<?= urlencode($p['codigo']) ?>"><?= e($p['codigo']) ?></a><?php else: ?><span class="sin-codigo">sin código</span><?php endif ?></th>
       <td><?= e($p['titulo']) ?></td>
-      <td><?= e(buscar_usuario($p['responsable'])['nombre'] ?? $p['responsable']) ?></td>
+      <td><?= e($p['responsable_nombre']) ?></td>
       <td><span class="etiqueta <?= e($p['tarifa']) ?>"><?= e(TARIFAS[$p['tarifa']] ?? $p['tarifa']) ?></span></td>
       <td class="num"><?= count($p['miembros']) ?></td>
       <td class="num"><?= formato_nh($f['nh']) ?></td>

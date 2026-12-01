@@ -34,8 +34,10 @@ $nh = nucleo_horas($usos);
 $precio = precio_nucleo_hora($p['tarifa']);
 $coste = $nh * $precio;
 $maquinas = nh_por_maquina($usos);
-$candidatos = array_filter(usuarios_con_perfil('investigador'), fn ($i) => !in_array($i['usuario'], $p['miembros'], true));
-$responsable = buscar_usuario($p['responsable'])['nombre'] ?? $p['responsable'];
+$investigadores = usuarios_con_perfil('investigador');
+$nombres = array_column($investigadores, 'nombre', 'usuario');   // ['ana' => 'Ana Lorente', …]
+$candidatos = array_filter($investigadores, fn ($i) => !in_array($i['usuario'], $p['miembros'], true));
+$responsable = $p['responsable_nombre'];
 
 cabecera($p['codigo'] . ' · ' . $p['titulo'], $u, match (true) {
     $propio   => 'Participas en este proyecto. Aquí ves tus trabajos y lo que llevas consumido.',
@@ -60,7 +62,7 @@ cabecera($p['codigo'] . ' · ' . $p['titulo'], $u, match (true) {
       <p class="vacio">Todavía no hay investigadores en este proyecto.</p>
     <?php else: ?>
     <ul class="equipo">
-      <?php foreach ($p['miembros'] as $n => $m): $nombre = buscar_usuario($m)['nombre'] ?? $m; ?>
+      <?php foreach ($p['miembros'] as $n => $m): $nombre = $nombres[$m] ?? $m; ?>
       <li><span class="avatar" aria-hidden="true"><?= e(iniciales($nombre)) ?></span>
         <span class="equipo-nombre"><?= e($nombre) ?><?= $m === $u['usuario'] ? ' <small>(tú)</small>' : '' ?></span>
         <?php if ($gestiona): ?>
@@ -137,7 +139,7 @@ cabecera($p['codigo'] . ' · ' . $p['titulo'], $u, match (true) {
   <?php foreach ($usos as $uso): $nh_uso = $uso['nucleos'] * $uso['horas']; ?>
     <tr>
       <th scope="row"><time datetime="<?= e($uso['fecha']) ?>"><?= e(date('d/m/Y', strtotime($uso['fecha']) ?: 0)) ?></time></th>
-      <td><?= e(buscar_usuario($uso['usuario'])['nombre'] ?? $uso['usuario']) ?></td>
+      <td><?= e($uso['nombre']) ?></td>
       <td><?= e($uso['maquina']) ?></td>
       <td class="num"><?= (int) $uso['nucleos'] ?></td>
       <td class="num"><?= number_format((float) $uso['horas'], 1, ',', '.') ?></td>

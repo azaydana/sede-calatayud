@@ -11,13 +11,14 @@
   - `www.calatayud.empresa.lan` → `publica/`, acceso abierto.
   - `intranet.calatayud.empresa.lan` → `privada/`, auth basic.
   - `git.calatayud.empresa.lan` → proxy hacia `git:3000` (el servicio Forgejo de compose).
-- `publica/`: web principal + `estado.php` (comprueba la conexión con la BD).
+- `publica/`: web principal + `estado.php` (conexión con la BD por PDO: versión del
+  gestor y filas de `clientes`).
 - `privada/`: panel de la intranet, PHP: estado de PostgreSQL, recursos del
   servidor, servicios y tareas. Credenciales SIEMPRE desde entorno
   (`DB_HOST`, `DB_NOMBRE`, `DB_USUARIO`, `DB_CLAVE`, que `compose.yaml` pasa
   desde `.env`).
 - `www/`: sitio de pruebas con `estado.php` (versión del gestor y número de
-  filas, con consulta preparada).
+  filas, con PDO). Ningún VirtualHost lo sirve.
 
 El fichero de contraseñas de la intranet NO va en Git ni dentro de la imagen:
 `instalar.sh` lo genera en `secretos/intranet.htpasswd` a partir de `.env` y

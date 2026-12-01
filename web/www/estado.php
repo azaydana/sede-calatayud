@@ -1,33 +1,21 @@
 <?php
-// W3: muestra versión del gestor y nº de filas de tabla propia.
-// Credenciales SIEMPRE desde entorno (fichero .env fuera de git).
-$host = getenv('DB_HOST') ?: 'db';
-$name = getenv('DB_NOMBRE') ?: 'sede';
-$user = getenv('DB_USUARIO') ?: 'sede';
-$pass = getenv('DB_CLAVE') ?: '';
-
-header('Content-Type: text/html; charset=utf-8');
+// Página de estado del sitio de pruebas: como la de publica/, con PDO.
+declare(strict_types=1);
 
 try {
-    $dsn = "host=$host dbname=$name user=$user password=$pass connect_timeout=5";
-    $db = pg_connect($dsn);
-    if (!$db) throw new Exception('No se pudo conectar a PostgreSQL');
-
-    $v = pg_query($db, 'SELECT version()');
-    $row = pg_fetch_row($v);
-    $version = htmlspecialchars($row[0]);
-
-    // Consulta preparada (rúbrica IAW: evita inyección)
-    pg_prepare($db, 'count_clientes', 'SELECT COUNT(*) FROM clientes');
-    $r = pg_execute($db, 'count_clientes', []);
-    $n = pg_fetch_row($r)[0];
-
-    echo "<h1>Estado de la sede</h1>";
-    echo "<p>PostgreSQL: $version</p>";
-    echo "<p>Filas en clientes: " . (int)$n . "</p>";
-} catch (Throwable $e) {
-    http_response_code(500);
-    // No filtrar credenciales ni stack al cliente; detalle solo en logs Apache.
-    error_log('estado.php: ' . $e->getMessage());
-    echo "<h1>Error</h1><p>Base de datos no disponible. Ver logs Apache/PostgreSQL (W7).</p>";
+    $dsn = sprintf('pgsql:host=%s;dbname=%s;connect_timeout=5', getenv('DB_HOST'), getenv('DB_NOMBRE'));
+    $pdo = new PDO($dsn, getenv('DB_USUARIO'), getenv('DB_CLAVE'), [
+        PDO::ATTR_ERRMODE            => PDO::ERRMODE_EXCEPTION,
+        PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
+        PDO::ATTR_EMULATE_PREPARES   => false,
+    ]);
+    $version = $pdo->query('SELECT version()')->fetchColumn();
+    $filas = $pdo->query('SELECT count(*) FROM clientes')->fetchColumn();
+    echo '<h1>Conectado a la Base de Datos</h1>';
+    echo '<p>' . htmlspecialchars($version) . '</p>';
+    echo '<p>Filas en clientes: ' . (int) $filas . '</p>';
+} catch (PDOException $e) {
+    error_log('estado.php: ' . $e->getMessage());   // el detalle, al registro de Apache
+    http_response_code(503);
+    echo '<h1>Sin base de datos</h1>';
 }
